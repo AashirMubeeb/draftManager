@@ -110,4 +110,14 @@ public class DraftManager {
         }
     }
 }
-
+public struct CodableCGSize: Codable {
+    let width: CGFloat
+    let height: CGFloat
+    
+    init(_ size: CGSize) {
+        self.width = size.width
+        self.height = size.height
+    }
+    
+    var cgSize: CGSize { CGSize(width: width, height: height) }
+}
