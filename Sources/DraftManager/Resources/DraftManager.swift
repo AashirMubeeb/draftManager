@@ -46,6 +46,7 @@ public class DraftManager {
         
         // Encode layerData as Data
         do {
+            entity.size = try JSONEncoder().encode(draft.size)
             entity.layersData = try JSONEncoder().encode(draft.layerData)
         } catch {
             print("Failed to encode layerData:", error)
@@ -72,15 +73,15 @@ public class DraftManager {
             
             let drafts: [DraftConvertible] = entities.compactMap { entity in
                 guard let id = entity.id,
-                      let size = entity.size,
                       let createdDate = entity.createdDate,
                       let layersData = entity.layersData,
-                      let decodedLayers = try? JSONDecoder().decode([Data].self, from: layersData) else {
+                      let size = entity.size,
+                      let decodedLayers = try? JSONDecoder().decode([Data].self, from: layersData),let canvasSize = try? JSONDecoder().decode(Data.self, from: size) else {
                     print("Failed to decode draft entity:", entity)
                     return nil
                 }
                 
-                return AnyDraft(id: id,size: size ,createdDate: createdDate, layerData: decodedLayers)
+                return AnyDraft(id: id,size: canvasSize ,createdDate: createdDate, layerData: decodedLayers)
             }
             
             return drafts
