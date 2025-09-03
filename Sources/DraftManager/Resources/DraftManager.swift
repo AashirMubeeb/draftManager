@@ -2,6 +2,7 @@ import CoreData
 
 public protocol DraftConvertible: Codable {
     var id: String { get }
+    var size: Data { get }
     var createdDate: Date { get }
     var layerData: [Data] { get }
 }
@@ -9,17 +10,20 @@ public protocol DraftConvertible: Codable {
 // Type-erased wrapper for returning DraftConvertible from Core Data
 public struct AnyDraft: DraftConvertible {
     public let id: String
+    public var size: Data
     public let createdDate: Date
     public let layerData: [Data]
     
-    public init(id: String, createdDate: Date, layerData: [Data]) {
+    public init(id: String,size:Data ,createdDate: Date, layerData: [Data]) {
         self.id = id
+        self.size = size
         self.createdDate = createdDate
         self.layerData = layerData
     }
     
     public init<T: DraftConvertible>(_ draft: T) {
         self.id = draft.id
+        self.size = draft.size
         self.createdDate = draft.createdDate
         self.layerData = draft.layerData
     }
@@ -68,6 +72,7 @@ public class DraftManager {
             
             let drafts: [DraftConvertible] = entities.compactMap { entity in
                 guard let id = entity.id,
+                      let size = entity.size,
                       let createdDate = entity.createdDate,
                       let layersData = entity.layersData,
                       let decodedLayers = try? JSONDecoder().decode([Data].self, from: layersData) else {
@@ -75,7 +80,7 @@ public class DraftManager {
                     return nil
                 }
                 
-                return AnyDraft(id: id, createdDate: createdDate, layerData: decodedLayers)
+                return AnyDraft(id: id,size: size ,createdDate: createdDate, layerData: decodedLayers)
             }
             
             return drafts
