@@ -1,31 +1,31 @@
 import CoreData
 
-public protocol DraftConvertible: Codable {
+public protocol DraftConvertible {
     var id: String { get }
-    var size: Data { get }
     var createdDate: Date { get }
     var layerData: [Data] { get }
+    var size:CGSize { get }
 }
 
 // Type-erased wrapper for returning DraftConvertible from Core Data
 public struct AnyDraft: DraftConvertible {
+    public var size: CGSize
     public let id: String
-    public var size: Data
     public let createdDate: Date
     public let layerData: [Data]
     
-    public init(id: String,size:Data ,createdDate: Date, layerData: [Data]) {
+    public init(id: String, createdDate: Date, layerData: [Data],size:CGSize) {
         self.id = id
-        self.size = size
         self.createdDate = createdDate
         self.layerData = layerData
+        self.size = size
     }
     
     public init<T: DraftConvertible>(_ draft: T) {
         self.id = draft.id
-        self.size = draft.size
         self.createdDate = draft.createdDate
         self.layerData = draft.layerData
+        self.size = draft.size
     }
 }
 
@@ -43,10 +43,10 @@ public class DraftManager {
         let entity = DraftEntity(context: context)
         entity.id = draft.id
         entity.createdDate = draft.createdDate
+        entity.size = draft.size.toString
         
         // Encode layerData as Data
         do {
-            entity.size = try JSONEncoder().encode(draft.size)
             entity.layersData = try JSONEncoder().encode(draft.layerData)
         } catch {
             print("Failed to encode layerData:", error)
@@ -73,15 +73,15 @@ public class DraftManager {
             
             let drafts: [DraftConvertible] = entities.compactMap { entity in
                 guard let id = entity.id,
+                      let size = CGSize.fromString(entity.size ?? "0.0,0.0"),
                       let createdDate = entity.createdDate,
                       let layersData = entity.layersData,
-                      let size = entity.size,
-                      let decodedLayers = try? JSONDecoder().decode([Data].self, from: layersData),let canvasSize = try? JSONDecoder().decode(Data.self, from: size) else {
+                      let decodedLayers = try? JSONDecoder().decode([Data].self, from: layersData) else {
                     print("Failed to decode draft entity:", entity)
                     return nil
                 }
                 
-                return AnyDraft(id: id,size: canvasSize ,createdDate: createdDate, layerData: decodedLayers)
+                return AnyDraft(id: id, createdDate: createdDate, layerData: decodedLayers,size: size)
             }
             
             return drafts
@@ -110,14 +110,15 @@ public class DraftManager {
         }
     }
 }
-public struct CodableCGSize: Codable {
-    let width: CGFloat
-    let height: CGFloat
-    
-    init(_ size: CGSize) {
-        self.width = size.width
-        self.height = size.height
+extension CGSize {
+    /// Convert CGSize to "width,height"
+    var toString: String {
+        "\(width),\(height)"
     }
     
-    var cgSize: CGSize { CGSize(width: width, height: height) }
+    static func fromString(_ string: String) -> CGSize? {
+        let parts = string.split(separator: ",").compactMap { Double($0) }
+        guard parts.count == 2 else { return nil }
+        return CGSize(width: parts[0], height: parts[1])
+    }
 }
