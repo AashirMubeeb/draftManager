@@ -5,20 +5,23 @@ public protocol DraftConvertible {
     var createdDate: Date { get }
     var layerData: [Data] { get }
     var size:CGSize { get }
+    var type:Double { get }
 }
 
 // Type-erased wrapper for returning DraftConvertible from Core Data
 public struct AnyDraft: DraftConvertible {
+    public var type: Double
     public var size: CGSize
     public let id: String
     public let createdDate: Date
     public let layerData: [Data]
     
-    public init(id: String, createdDate: Date, layerData: [Data],size:CGSize) {
+    public init(id: String,type:Double, createdDate: Date, layerData: [Data],size:CGSize) {
         self.id = id
         self.createdDate = createdDate
         self.layerData = layerData
         self.size = size
+        self.type = type
     }
     
     public init<T: DraftConvertible>(_ draft: T) {
@@ -26,6 +29,7 @@ public struct AnyDraft: DraftConvertible {
         self.createdDate = draft.createdDate
         self.layerData = draft.layerData
         self.size = draft.size
+        self.type = draft.type
     }
 }
 
@@ -44,6 +48,7 @@ public class DraftManager {
         entity.id = draft.id
         entity.createdDate = draft.createdDate
         entity.size = draft.size.toString
+        entity.type = draft.type
         
         // Encode layerData as Data
         do {
@@ -80,8 +85,8 @@ public class DraftManager {
                     print("Failed to decode draft entity:", entity)
                     return nil
                 }
-                
-                return AnyDraft(id: id, createdDate: createdDate, layerData: decodedLayers,size: size)
+              
+                return AnyDraft.init(id: id, type: entity.type, createdDate: createdDate, layerData: decodedLayers, size: size)
             }
             
             return drafts
